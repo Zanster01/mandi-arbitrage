@@ -1,0 +1,24 @@
+# FICTIONAL sample prices invented for demo purposes, dated 2026-12-22.
+# NOT live mandi/Agmarknet prices - do not trade on this data.
+date,commodity,mandi,price_per_quintal,distance_km
+2026-12-22,Onion,Kanpur,1450,10
+2026-12-22,Onion,Lucknow,1750,95
+2026-12-22,Onion,Agra,1780,280
+2026-12-22,Onion,Delhi (Azadpur),2300,490
+2026-12-22,Onion,Indore,1320,620
+2026-12-22,Potato,Kanpur,980,10
+2026-12-22,Potato,Lucknow,1250,95
+2026-12-22,Potato,Agra,1240,280
+2026-12-22,Potato,Delhi (Azadpur),1420,490
+2026-12-22,Tomato,Kanpur,1100,10
+2026-12-22,Tomato,Lucknow,1650,95
+2026-12-22,Tomato,Agra,1500,280
+2026-12-22,Tomato,Delhi (Azadpur),2300,490
+2026-12-22,Wheat,Kanpur,2275,10
+2026-12-22,Wheat,Lucknow,2320,95
+2026-12-22,Wheat,Agra,2380,280
+2026-12-22,Wheat,Delhi (Azadpur),2450,490
+2026-12-22,Mustard,Kanpur,5400,10
+2026-12-22,Mustard,Lucknow,5520,95
+2026-12-22,Mustard,Agra,5950,280
+2026-12-22,Mustard,Jaipur,5980,570
