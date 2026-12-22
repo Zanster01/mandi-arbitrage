@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mandi-arbitrage"
+version = "0.1.0"
+description = "Rank mandi buy/sell routes by net margin after transport, spoilage and commission"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Tushar Parihar" }]
+dependencies = []
+
+[project.scripts]
+mandi-arbitrage = "mandi_arbitrage.cli:main"
+
+[tool.setuptools]
+packages = ["mandi_arbitrage"]

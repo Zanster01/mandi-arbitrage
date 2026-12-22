@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MandiArbitrage — offline demo</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1a1a1a}
+  h1{font-size:1.5rem} .sub{color:#555}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid #ddd;padding:.4rem .5rem;text-align:right}
+  th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:left}
+  input{width:5.5rem;padding:.35rem;border:1px solid #bbb;border-radius:6px}
+  .controls{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0}
+  .controls label{font-size:.9rem;color:#333}
+  .warn{background:#fdecea;border:1px solid #e0a49e;border-radius:8px;padding:.7rem 1rem}
+  .pos{color:#146c2e;font-weight:600}.neg{color:#b3261e}
+  textarea{width:100%;padding:.6rem;border:1px solid #bbb;border-radius:8px;box-sizing:border-box;font-family:monospace}
+</style>
+</head>
+<body>
+<h1>🌾 MandiArbitrage</h1>
+<p class="sub">Rank mandi buy/sell routes by <strong>net margin per quintal</strong>
+after transport, spoilage and commission — not by raw price gap.
+Fully offline; this file makes no network calls.</p>
+<p class="warn"><strong>Sample prices below are fictional, invented for this
+demo and dated 2026-12-22.</strong> They are not live mandi prices — do not
+trade on them. Paste your own day's rates to use it for real.</p>
+
+<h2>Prices CSV</h2>
+<p class="sub">Columns: <code>commodity,mandi,price_per_quintal,distance_km</code>
+(distance = km from your base to that mandi; route km = buy + sell, via base).</p>
+<textarea id="csv" rows="12">commodity,mandi,price_per_quintal,distance_km
+Onion,Kanpur,1450,10
+Onion,Lucknow,1750,95
+Onion,Agra,1780,280
+Onion,Delhi (Azadpur),2300,490
+Potato,Kanpur,980,10
+Potato,Lucknow,1250,95
+Potato,Delhi (Azadpur),1420,490
+Tomato,Kanpur,1100,10
+Tomato,Lucknow,1650,95
+Tomato,Delhi (Azadpur),2300,490
+Mustard,Kanpur,5400,10
+Mustard,Agra,5950,280
+Mustard,Jaipur,5980,570</textarea>
+
+<div class="controls">
+  <label>Transport ₹/qtl/km<br><input id="rate" type="number" step="0.1" value="1.2"></label>
+  <label>Commission %<br><input id="comm" type="number" step="0.5" value="2"></label>
+  <label>Loading ₹/qtl<br><input id="load" type="number" step="5" value="30"></label>
+  <label>Show loss routes<br><input id="all" type="checkbox" style="width:auto"></label>
+</div>
+<p class="sub">Spoilage defaults per commodity (%/100 km): tomato 4, onion 1,
+potato 0.8, wheat/mustard 0.2, others 1.5. Tune costs above — rankings flip
+fast, which is exactly the point.</p>
+
+<div id="out"></div>
+
+<script>
+const SPOIL={tomato:4,onion:1,potato:0.8,wheat:0.2,mustard:0.2,rice:0.2,banana:3,mango:2.5};
+function parse(text){
+  const lines=text.split("\n").map(s=>s.trim()).filter(s=>s&&!s.startsWith("#"));
+  const head=lines[0].split(",").map(s=>s.trim().toLowerCase());
+  const idx=n=>head.indexOf(n);
+  return lines.slice(1).map(ln=>{
+    const c=ln.split(",").map(s=>s.trim());
+    return {commodity:c[idx("commodity")],mandi:c[idx("mandi")],
+      price:parseFloat(c[idx("price_per_quintal")]),km:parseFloat(c[idx("distance_km")])};
+  }).filter(r=>r.commodity&&r.mandi&&r.price>0&&r.km>=0);
+}
+function rank(){
+  const prices=parse(document.getElementById("csv").value);
+  const rate=parseFloat(document.getElementById("rate").value)||0;
+  const comm=parseFloat(document.getElementById("comm").value)||0;
+  const load=parseFloat(document.getElementById("load").value)||0;
+  const showAll=document.getElementById("all").checked;
+  const routes=[];
+  for(const buy of prices)for(const sell of prices){
+    if(buy.commodity.toLowerCase()!==sell.commodity.toLowerCase())continue;
+    if(buy.mandi.toLowerCase()===sell.mandi.toLowerCase())continue;
+    const km=buy.km+sell.km, transport=km*rate;
+    const spoilPct=SPOIL[buy.commodity.toLowerCase()]??1.5;
+    const spoil=sell.price*Math.min(0.95,spoilPct/100*km/100);
+    const commission=(sell.price-spoil)*comm/100;
+    const net=sell.price-spoil-commission-buy.price-transport-load;
+    routes.push({buy,sell,km,costs:transport+spoil+commission+load,net,
+      pct:100*net/buy.price});
+  }
+  routes.sort((a,b)=>b.net-a.net);
+  const shown=(showAll?routes:routes.filter(r=>r.net>0)).slice(0,10);
+  const el=document.getElementById("out");
+  if(!shown.length){el.innerHTML="<p><strong>No profitable route after costs.</strong> The spread does not cover transport/spoilage/commission.</p>";return;}
+  el.innerHTML=`<table><tr><th>#</th><th>Commodity</th><th>Buy → Sell</th><th>Buy ₹</th><th>Sell ₹</th><th>Km</th><th>Costs ₹</th><th>Net ₹/qtl</th><th>Margin</th></tr>`+
+    shown.map((r,i)=>`<tr><td>${i+1}</td><td>${r.buy.commodity}</td><td>${r.buy.mandi} → ${r.sell.mandi}</td>`+
+      `<td>${r.buy.price}</td><td>${r.sell.price}</td><td>${r.km}</td><td>${Math.round(r.costs)}</td>`+
+      `<td class="${r.net>0?"pos":"neg"}">${Math.round(r.net)}</td><td>${r.pct.toFixed(1)}%</td></tr>`).join("")+
+    `</table><p>Best: buy <strong>${shown[0].buy.commodity}</strong> at ${shown[0].buy.mandi}, sell at ${shown[0].sell.mandi} → net ₹${Math.round(shown[0].net)}/quintal after modelled costs. Decision support only, not trading advice.</p>`;
+}
+for(const id of ["csv","rate","comm","load","all"])
+  document.getElementById(id).addEventListener("input",rank);
+rank();
+</script>
+</body>
+</html>
